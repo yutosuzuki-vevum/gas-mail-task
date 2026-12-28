@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>タスク表</title>
+  <style>
+    table { border-collapse: collapse; }
+    th, td { border: 1px solid #999; padding: 4px 8px; }
+  </style>
+</head>
+<body>
+  <h1>タスク表</h1>
+  <p id="message">読み込み中…</p>
+  <table>
+    <thead>
+      <tr><th>受信日時</th><th>差出人</th><th>件名</th><th>状態</th></tr>
+    </thead>
+    <tbody id="taskBody"></tbody>
+  </table>
+  <script>
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbyE2QQ8NWO7a7RmrzpNQy1tTu9j4lVX4mkDUGudiduKyt9nYVMdol2t5n5CySFCISLF/exec';
+    const message = document.getElementById('message');
+    const taskBody = document.getElementById('taskBody');
+
+    async function loadTasks() {
+      try {
+        if (!GAS_URL) throw new Error('GAS_URL を設定してください');
+        const response = await fetch(`${GAS_URL}?format=json`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+        showTasks(data.tasks);
+      } catch (error) {
+        message.textContent = `読み込みに失敗しました：${error.message || error}`;
+      }
+    }
+
+    function showTasks(tasks) {
+      message.textContent = '';
+      taskBody.textContent = '';
+      if (tasks.length === 0) {
+        message.textContent = 'タスクはありません。';
+        return;
+      }
+      tasks.forEach((task) => {
+        const row = document.createElement('tr');
+        [task.receivedAt, task.from].forEach((value) => {
+          const cell = document.createElement('td');
+          cell.textContent = value;
+          row.appendChild(cell);
+        });
+        const subjectCell = document.createElement('td');
+        const link = document.createElement('a');
+        link.href = task.link;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.textContent = task.subject;
+        subjectCell.appendChild(link);
+        row.appendChild(subjectCell);
+        const statusCell = document.createElement('td');
+        statusCell.textContent = task.status;
+        row.appendChild(statusCell);
+        taskBody.appendChild(row);
+      });
+    }
+
+    loadTasks();
+  </script>
+</body>
+</html>

@@ -45,6 +45,13 @@
     .status.todo::before { content: '○'; }
     .status.done { color: #166534; background: #dcfce7; border-color: #16a34a; }
     .status.done::before { content: '✓'; }
+    .priority-cell { width: 108px; white-space: nowrap; }
+    .priority { display: inline-block; padding: 5px 9px; border: 1px solid #d1d5db; border-radius: 999px; color: #4b5563; background: #f9fafb; font-size: 12px; font-weight: 700; }
+    .priority.urgent { color: #991b1b; background: #fee2e2; border-color: #dc2626; }
+    .priority.urgent::before { content: '！'; margin-right: 3px; }
+    .priority-alert { display: none; margin-bottom: 16px; padding: 14px 16px; border: 1px solid #fca5a5; border-left: 5px solid #dc2626; border-radius: 10px; color: #991b1b; background: #fef2f2; }
+    .priority-alert strong { display: block; font-size: 15px; }
+    .priority-alert span { display: block; margin-top: 4px; font-size: 13px; }
     .message { margin: 0; padding: 32px 20px; text-align: center; white-space: pre-line; }
     .message-title { display: block; font-size: 16px; font-weight: 700; }
     .message-detail { display: block; margin-top: 8px; color: #6b7280; font-size: 13px; font-weight: 400; }
@@ -70,8 +77,9 @@
       tbody td::before { color: #9ca3af; content: attr(data-label); font-size: 12px; font-weight: 700; }
       .received-at, .from, .subject { max-width: none; overflow: visible; overflow-wrap: anywhere; text-overflow: clip; white-space: normal; }
       .subject a { overflow-wrap: anywhere; word-break: break-word; }
-      .status-cell { width: auto; white-space: normal; }
+      .status-cell, .priority-cell { width: auto; white-space: normal; }
       .status { justify-self: start; }
+      .priority { justify-self: start; }
     }
   </style>
 </head>
@@ -98,6 +106,7 @@
         <strong id="doneCount" class="stat-value">—</strong>
       </div>
     </section>
+    <div id="priorityAlert" class="priority-alert" role="alert" aria-live="polite"></div>
     <section class="panel">
       <p id="message" class="message loading" role="status" aria-live="polite">
         <span class="message-title">タスクを読み込んでいます…</span>
@@ -105,7 +114,7 @@
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>受信日時</th><th>差出人</th><th>件名</th><th>状態</th></tr>
+            <tr><th>受信日時</th><th>差出人</th><th>件名</th><th>優先度</th><th>状態</th></tr>
           </thead>
           <tbody id="taskBody"></tbody>
         </table>
@@ -120,6 +129,20 @@
     const totalCount = document.getElementById('totalCount');
     const todoCount = document.getElementById('todoCount');
     const doneCount = document.getElementById('doneCount');
+    const priorityAlert = document.getElementById('priorityAlert');
+
+    function getReceivedDate(task) {
+      const [datePart, timePart] = task.receivedAt.split(' ');
+      const [year, month, day] = datePart.split('/').map(Number);
+      const [hour, minute] = timePart.split(':').map(Number);
+      return new Date(year, month - 1, day, hour, minute);
+    }
+
+    function isPriorityTask(task) {
+      if (task.status === '完了') return false;
+      const age = Date.now() - getReceivedDate(task).getTime();
+      return age >= 7 * 24 * 60 * 60 * 1000;
+    }
 
     function setMessage(type, title, detail) {
       message.className = `message ${type}`;
@@ -143,6 +166,7 @@
       totalCount.textContent = '—';
       todoCount.textContent = '—';
       doneCount.textContent = '—';
+      priorityAlert.style.display = 'none';
       taskBody.textContent = '';
     }
 
@@ -160,20 +184,29 @@
         totalCount.textContent = '—';
         todoCount.textContent = '—';
         doneCount.textContent = '—';
+        priorityAlert.style.display = 'none';
       }
     }
 
     function showTasks(tasks) {
       const sortedTasks = [...tasks].sort((a, b) => {
+        if (isPriorityTask(a) !== isPriorityTask(b)) return isPriorityTask(a) ? -1 : 1;
         if (a.status !== b.status) return a.status === '未着手' ? -1 : 1;
         return b.receivedAt.localeCompare(a.receivedAt);
       });
       taskBody.textContent = '';
       summary.textContent = `${tasks.length}件`;
       const completedCount = tasks.filter((task) => task.status === '完了').length;
+      const priorityCount = tasks.filter(isPriorityTask).length;
       totalCount.textContent = tasks.length;
       todoCount.textContent = tasks.length - completedCount;
       doneCount.textContent = completedCount;
+      if (priorityCount > 0) {
+        priorityAlert.innerHTML = `<strong>優先対応が${priorityCount}件あります</strong><span>未完了のまま7日以上経過したタスクです。上から順に対応してください。</span>`;
+        priorityAlert.style.display = 'block';
+      } else {
+        priorityAlert.style.display = 'none';
+      }
       if (tasks.length === 0) {
         setMessage('empty', '表示するタスクはありません', '対象メールが取り込まれると、ここに表示されます。');
         return;
@@ -206,6 +239,16 @@
         link.title = task.subject;
         subjectCell.appendChild(link);
         row.appendChild(subjectCell);
+        const priorityCell = document.createElement('td');
+        priorityCell.dataset.label = '優先度';
+        priorityCell.className = 'priority-cell';
+        const priority = document.createElement('span');
+        const urgent = isPriorityTask(task);
+        priority.className = `priority${urgent ? ' urgent' : ''}`;
+        priority.textContent = task.status === '完了' ? '—' : urgent ? '優先対応' : '通常';
+        priority.setAttribute('aria-label', task.status === '完了' ? '完了済み' : urgent ? '優先対応' : '通常対応');
+        priorityCell.appendChild(priority);
+        row.appendChild(priorityCell);
         const statusCell = document.createElement('td');
         statusCell.dataset.label = '状態';
         statusCell.className = 'status-cell';

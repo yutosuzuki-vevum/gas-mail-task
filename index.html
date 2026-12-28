@@ -32,6 +32,7 @@
     .subject a { color: #2563eb; font-weight: 600; text-decoration: none; }
     .subject a:hover { text-decoration: underline; }
     .completed .subject a { color: #6b7280; }
+    .status-cell { width: 100px; white-space: nowrap; }
     .status { display: inline-block; min-width: 62px; padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; text-align: center; }
     .status.todo { color: #92400e; background: #fef3c7; }
     .status.done { color: #166534; background: #dcfce7; }
@@ -51,6 +52,7 @@
       tbody td::before { color: #9ca3af; content: attr(data-label); font-size: 12px; font-weight: 700; }
       .received-at, .from, .subject { max-width: none; overflow: visible; overflow-wrap: anywhere; text-overflow: clip; white-space: normal; }
       .subject a { overflow-wrap: anywhere; word-break: break-word; }
+      .status-cell { width: auto; white-space: normal; }
       .status { justify-self: start; }
     }
   </style>
@@ -136,9 +138,11 @@
         row.appendChild(subjectCell);
         const statusCell = document.createElement('td');
         statusCell.dataset.label = '状態';
+        statusCell.className = 'status-cell';
+        const taskStatus = task.status || '未着手';
         const status = document.createElement('span');
-        status.className = `status ${task.status === '完了' ? 'done' : 'todo'}`;
-        status.textContent = task.status;
+        status.className = `status ${taskStatus === '完了' ? 'done' : 'todo'}`;
+        status.textContent = taskStatus;
         statusCell.appendChild(status);
         row.appendChild(statusCell);
         taskBody.appendChild(row);

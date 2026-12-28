@@ -33,9 +33,12 @@
     .subject a:hover { text-decoration: underline; }
     .completed .subject a { color: #6b7280; }
     .status-cell { width: 100px; white-space: nowrap; }
-    .status { display: inline-block; min-width: 62px; padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; text-align: center; }
-    .status.todo { color: #92400e; background: #fef3c7; }
-    .status.done { color: #166534; background: #dcfce7; }
+    .status { display: inline-block; min-width: 78px; padding: 5px 10px; border: 1px solid; border-radius: 999px; font-size: 12px; font-weight: 700; text-align: center; }
+    .status::before { margin-right: 5px; font-size: 14px; }
+    .status.todo { color: #92400e; background: #fef3c7; border-color: #d97706; }
+    .status.todo::before { content: '○'; }
+    .status.done { color: #166534; background: #dcfce7; border-color: #16a34a; }
+    .status.done::before { content: '✓'; }
     .empty, .error { padding: 42px 20px; text-align: center; }
     .empty { color: #6b7280; }
     .error { color: #b91c1c; background: #fef2f2; }
@@ -142,6 +145,7 @@
         const taskStatus = task.status || '未着手';
         const status = document.createElement('span');
         status.className = `status ${taskStatus === '完了' ? 'done' : 'todo'}`;
+        status.setAttribute('aria-label', `状態：${taskStatus}`);
         status.textContent = taskStatus;
         statusCell.appendChild(status);
         row.appendChild(statusCell);

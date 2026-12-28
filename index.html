@@ -16,6 +16,12 @@
     h1 { margin: 0; color: #111827; font-size: 30px; letter-spacing: .04em; }
     .subtitle { margin: 8px 0 0; color: #6b7280; font-size: 14px; }
     .summary { color: #4b5563; font-size: 14px; white-space: nowrap; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+    .stat-card { padding: 16px 18px; background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; box-shadow: 0 4px 14px rgba(15, 23, 42, .04); }
+    .stat-label { display: block; color: #6b7280; font-size: 13px; font-weight: 700; }
+    .stat-value { display: block; margin-top: 5px; color: #111827; font-size: 28px; line-height: 1.1; font-weight: 800; }
+    .stat-card.todo { border-left: 5px solid #d97706; }
+    .stat-card.done { border-left: 5px solid #16a34a; }
     .panel { overflow: hidden; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 8px 24px rgba(15, 23, 42, .06); }
     .table-wrap { overflow-x: hidden; }
     table { width: 100%; border-collapse: collapse; }
@@ -52,6 +58,9 @@
       .page { padding: 24px 12px 40px; }
       .header { display: block; }
       .summary { margin-top: 12px; }
+      .stats { grid-template-columns: 1fr; gap: 8px; margin-bottom: 14px; }
+      .stat-card { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; }
+      .stat-value { margin-top: 0; font-size: 24px; }
       .panel { border-radius: 10px; }
       table, tbody, tr, td { display: block; }
       thead { display: none; }
@@ -75,6 +84,20 @@
       </div>
       <div id="summary" class="summary"></div>
     </header>
+    <section class="stats" aria-label="タスク集計">
+      <div class="stat-card">
+        <span class="stat-label">取り込み件数</span>
+        <strong id="totalCount" class="stat-value">—</strong>
+      </div>
+      <div class="stat-card todo">
+        <span class="stat-label">未完了</span>
+        <strong id="todoCount" class="stat-value">—</strong>
+      </div>
+      <div class="stat-card done">
+        <span class="stat-label">完了</span>
+        <strong id="doneCount" class="stat-value">—</strong>
+      </div>
+    </section>
     <section class="panel">
       <p id="message" class="message loading" role="status" aria-live="polite">
         <span class="message-title">タスクを読み込んでいます…</span>
@@ -94,6 +117,9 @@
     const message = document.getElementById('message');
     const taskBody = document.getElementById('taskBody');
     const summary = document.getElementById('summary');
+    const totalCount = document.getElementById('totalCount');
+    const todoCount = document.getElementById('todoCount');
+    const doneCount = document.getElementById('doneCount');
 
     function setMessage(type, title, detail) {
       message.className = `message ${type}`;
@@ -114,6 +140,9 @@
     function showLoading() {
       setMessage('loading', 'タスクを読み込んでいます…', 'しばらくお待ちください。');
       summary.textContent = '';
+      totalCount.textContent = '—';
+      todoCount.textContent = '—';
+      doneCount.textContent = '—';
       taskBody.textContent = '';
     }
 
@@ -128,6 +157,9 @@
       } catch (error) {
         setMessage('error', 'タスクを読み込めませんでした', `時間を置いて再読み込みしてください。\n詳細：${error.message || error}`);
         summary.textContent = '';
+        totalCount.textContent = '—';
+        todoCount.textContent = '—';
+        doneCount.textContent = '—';
       }
     }
 
@@ -138,6 +170,10 @@
       });
       taskBody.textContent = '';
       summary.textContent = `${tasks.length}件`;
+      const completedCount = tasks.filter((task) => task.status === '完了').length;
+      totalCount.textContent = tasks.length;
+      todoCount.textContent = tasks.length - completedCount;
+      doneCount.textContent = completedCount;
       if (tasks.length === 0) {
         setMessage('empty', '表示するタスクはありません', '対象メールが取り込まれると、ここに表示されます。');
         return;

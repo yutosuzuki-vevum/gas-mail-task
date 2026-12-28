@@ -39,9 +39,15 @@
     .status.todo::before { content: '○'; }
     .status.done { color: #166534; background: #dcfce7; border-color: #16a34a; }
     .status.done::before { content: '✓'; }
-    .empty, .error { padding: 42px 20px; text-align: center; }
+    .message { margin: 0; padding: 32px 20px; text-align: center; white-space: pre-line; }
+    .message-title { display: block; font-size: 16px; font-weight: 700; }
+    .message-detail { display: block; margin-top: 8px; color: #6b7280; font-size: 13px; font-weight: 400; }
+    .loading { color: #2563eb; }
+    .loading::before { content: '↻'; display: block; margin-bottom: 8px; font-size: 28px; }
     .empty { color: #6b7280; }
+    .empty::before { content: '✓'; display: block; margin-bottom: 8px; color: #16a34a; font-size: 28px; }
     .error { color: #b91c1c; background: #fef2f2; }
+    .error::before { content: '⚠'; display: block; margin-bottom: 8px; font-size: 28px; }
     @media (max-width: 640px) {
       .page { padding: 24px 12px 40px; }
       .header { display: block; }
@@ -70,7 +76,9 @@
       <div id="summary" class="summary"></div>
     </header>
     <section class="panel">
-      <p id="message">読み込み中…</p>
+      <p id="message" class="message loading" role="status" aria-live="polite">
+        <span class="message-title">タスクを読み込んでいます…</span>
+      </p>
       <div class="table-wrap">
         <table>
           <thead>
@@ -87,7 +95,30 @@
     const taskBody = document.getElementById('taskBody');
     const summary = document.getElementById('summary');
 
+    function setMessage(type, title, detail) {
+      message.className = `message ${type}`;
+      message.style.display = 'block';
+      message.textContent = '';
+      const titleElement = document.createElement('span');
+      titleElement.className = 'message-title';
+      titleElement.textContent = title;
+      message.appendChild(titleElement);
+      if (detail) {
+        const detailElement = document.createElement('span');
+        detailElement.className = 'message-detail';
+        detailElement.textContent = detail;
+        message.appendChild(detailElement);
+      }
+    }
+
+    function showLoading() {
+      setMessage('loading', 'タスクを読み込んでいます…', 'しばらくお待ちください。');
+      summary.textContent = '';
+      taskBody.textContent = '';
+    }
+
     async function loadTasks() {
+      showLoading();
       try {
         if (!GAS_URL) throw new Error('GAS_URL を設定してください');
         const response = await fetch(`${GAS_URL}?format=json`);
@@ -95,8 +126,8 @@
         const data = await response.json();
         showTasks(data.tasks);
       } catch (error) {
-        message.className = 'error';
-        message.textContent = `読み込みに失敗しました：${error.message || error}`;
+        setMessage('error', 'タスクを読み込めませんでした', `時間を置いて再読み込みしてください。\n詳細：${error.message || error}`);
+        summary.textContent = '';
       }
     }
 
@@ -105,15 +136,15 @@
         if (a.status !== b.status) return a.status === '未着手' ? -1 : 1;
         return b.receivedAt.localeCompare(a.receivedAt);
       });
-      message.textContent = '';
-      message.className = '';
       taskBody.textContent = '';
       summary.textContent = `${tasks.length}件`;
       if (tasks.length === 0) {
-        message.className = 'empty';
-        message.textContent = 'タスクはありません。';
+        setMessage('empty', '表示するタスクはありません', '対象メールが取り込まれると、ここに表示されます。');
         return;
       }
+      message.textContent = '';
+      message.className = 'message';
+      message.style.display = 'none';
       sortedTasks.forEach((task) => {
         const row = document.createElement('tr');
         if (task.status === '完了') row.className = 'completed';

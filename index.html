@@ -17,8 +17,8 @@
     .subtitle { margin: 8px 0 0; color: #6b7280; font-size: 14px; }
     .summary { color: #4b5563; font-size: 14px; white-space: nowrap; }
     .panel { overflow: hidden; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 8px 24px rgba(15, 23, 42, .06); }
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; min-width: 760px; border-collapse: collapse; }
+    .table-wrap { overflow-x: hidden; }
+    table { width: 100%; border-collapse: collapse; }
     th, td { padding: 14px 16px; border-bottom: 1px solid #edf0f3; text-align: left; vertical-align: middle; }
     th { color: #6b7280; background: #f8fafc; font-size: 12px; font-weight: 700; letter-spacing: .06em; white-space: nowrap; }
     td { font-size: 14px; }
@@ -42,6 +42,16 @@
       .page { padding: 24px 12px 40px; }
       .header { display: block; }
       .summary { margin-top: 12px; }
+      .panel { border-radius: 10px; }
+      table, tbody, tr, td { display: block; }
+      thead { display: none; }
+      tbody tr { padding: 10px 0; border-bottom: 1px solid #edf0f3; }
+      tbody tr:last-child { border-bottom: 0; }
+      tbody td { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 10px; padding: 8px 14px; border-bottom: 0; }
+      tbody td::before { color: #9ca3af; content: attr(data-label); font-size: 12px; font-weight: 700; }
+      .received-at, .from, .subject { max-width: none; overflow: visible; text-overflow: clip; white-space: normal; }
+      .subject a { overflow-wrap: anywhere; word-break: break-word; }
+      .status { justify-self: start; }
     }
   </style>
 </head>
@@ -103,15 +113,18 @@
         const row = document.createElement('tr');
         if (task.status === '完了') row.className = 'completed';
         const receivedCell = document.createElement('td');
+        receivedCell.dataset.label = '受信日時';
         receivedCell.className = 'received-at';
         receivedCell.textContent = task.receivedAt;
         row.appendChild(receivedCell);
         const fromCell = document.createElement('td');
+        fromCell.dataset.label = '差出人';
         fromCell.className = 'from';
         fromCell.title = task.from;
         fromCell.textContent = task.from;
         row.appendChild(fromCell);
         const subjectCell = document.createElement('td');
+        subjectCell.dataset.label = '件名';
         subjectCell.className = 'subject';
         const link = document.createElement('a');
         link.href = task.link;
@@ -122,6 +135,7 @@
         subjectCell.appendChild(link);
         row.appendChild(subjectCell);
         const statusCell = document.createElement('td');
+        statusCell.dataset.label = '状態';
         const status = document.createElement('span');
         status.className = `status ${task.status === '完了' ? 'done' : 'todo'}`;
         status.textContent = task.status;
